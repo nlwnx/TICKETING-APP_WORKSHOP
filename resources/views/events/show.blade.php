@@ -6,7 +6,7 @@
                 <div class="flex flex-col lg:flex-row gap-8">
                     <!-- Event Image -->
                     <div class="lg:w-1/2">
-                        @php
+                        <!-- @php
                         // Safe image URL handling
                         if ($event->gambar && filter_var($event->gambar, FILTER_VALIDATE_URL)) {
                         $imageUrl = $event->gambar;
@@ -14,9 +14,9 @@
                         $imageName = (!empty($event->gambar) && file_exists(public_path('storage/' . $event->gambar))) ? $event->gambar : 'konser.jpg';
                         $imageUrl = asset('storage/' . $imageName);
                         }
-                        @endphp
+                        @endphp -->
 
-                        <img src="{{ $imageUrl }}"
+                        <img src="{{ $event->$imageUrl }}"
                             alt="{{ $event->judul ?? $event->nama }}"
                             class="w-full h-96 object-cover rounded-lg shadow-md">
                     </div>
@@ -119,6 +119,21 @@
         </div>
         @endif
 
+        <!-- Related Events -->
+        <div class="mt-12">
+            <h2 class="text-2xl font-bold mb-6">Event Terkait</h2>
+
+            @if ($relatedEvents->isNotEmpty())
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                    @foreach ($relatedEvents as $relatedEvent)
+                        <x-event-card :event="$relatedEvent" />
+                    @endforeach
+                </div>
+            @else
+                <p class="text-base-content/60">Tidak ada event terkait saat ini.</p>
+            @endif
+        </div>
+        
         <!-- Back Button -->
         <div class="mt-8">
             <a href="{{ route('home') }}" class="btn btn-outline btn-wide">

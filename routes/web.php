@@ -2,14 +2,15 @@
 
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\Admin\LokasiController;
 use App\Http\Controllers\EventController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\OrderController;
 
 
 Route::get('/', [HomeController::class, 'index'])->name('home');
-
 // Event routes
 Route::get('/events/{event}', [EventController::class, 'show'])->name('events.show');
 
@@ -21,18 +22,41 @@ Route::prefix('admin')->name('categories.')->middleware(['auth', 'verified'])->g
     Route::post('/categories', [CategoryController::class, 'store'])->name('store');
     Route::put('/categories/{id}', [CategoryController::class, 'update'])->name('update');
     Route::delete('/categories/{id}', [CategoryController::class, 'destroy'])->name('destroy');
-    
 });
 
-    Route::prefix('admin')->name('admin.events.')->middleware(['auth', 'verified'])->group(function () {
-        Route::get('/events', [EventController::class, 'index'])->name('index');
-        Route::get('/events/create', [EventController::class, 'create'])->name('create');
-        Route::post('/events', [EventController::class, 'store'])->name('store');
-        Route::get('/events/{event}', [EventController::class, 'show'])->name('show');
-        Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('edit');
-        Route::put('/events/{event}', [EventController::class, 'update'])->name('update');
-        Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('destroy');
+Route::middleware(['auth'])->prefix('admin')->group(function () {
+    Route::resource('lokasi', LokasiController::class);
+});
+Route::resource('lokasi', LokasiController::class);
+
+Route::middleware('auth')->group(function () {
+
+    Route::post('/orders', [OrderController::class, 'store'])
+        ->name('orders.store');
+
+    Route::get('/orders', [OrderController::class, 'index'])
+        ->name('orders.index');
+
+});
+
+Route::prefix('admin')
+    ->middleware(['auth'])
+    ->name('admin.')
+    ->group(function () {
+
+        Route::resource('lokasis', LokasiController::class);
+
     });
+
+// Event Management Routes (Admin)
+Route::prefix('admin')->name('admin.events.')->middleware(['auth', 'verified'])->group(function () {
+    Route::get('/events', [EventController::class, 'index'])->name('index');
+    Route::get('/events/create', [EventController::class, 'create'])->name('create');
+    Route::post('/events', [EventController::class, 'store'])->name('store');
+    Route::get('/events/{event}/edit', [EventController::class, 'edit'])->name('edit');
+    Route::put('/events/{event}', [EventController::class, 'update'])->name('update');
+    Route::delete('/events/{event}', [EventController::class, 'destroy'])->name('destroy');
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -40,4 +64,4 @@ Route::middleware('auth')->group(function () {
     Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';

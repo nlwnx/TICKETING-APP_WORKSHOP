@@ -5,8 +5,6 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
-use Carbon\Carbon;
-use Illuminate\Database\Eloquent\Casts\Attribute;
 
 class Event extends Model
 {
@@ -17,48 +15,14 @@ class Event extends Model
         'kategori_id',
         'judul',
         'deskripsi',
-        'tanggal_waktu',
         'lokasi',
         'gambar',
+        'tanggal_waktu',
     ];
 
     protected $casts = [
         'tanggal_waktu' => 'datetime',
     ];
-
-    protected function status(): Attribute{
-        return Attribute::make(
-            get: function(){
-                $now = Carbon::now();
-                $eventTime = Carbon::parse($this->tanggal_waktu);
-                $eventEnd = $this->tanggal_waktu->copy()->addHours(3);
-
-                if ($now->lt($eventTime)) {
-                return 'Upcoming';
-                }
-
-                if ($now->between($eventTime, $eventEnd)) {
-                    return 'Ongoing';
-                }
-                return 'Completed';
-            }
-        );
-    }
-
-    public function getImageUrlAttribute()
-    {
-        if (filter_var($this->gambar, FILTER_VALIDATE_URL)) 
-            {
-                return $this->gambar;
-            }
-        
-        if ($this->gambar && Storage::disk('public')->exists($this->gambar))
-            {
-                return Storage::disk('public')->url($this->gambar);
-            }
-
-        return asset('images/konser.jpg');
-    }
 
     public function tikets()
     {
@@ -74,25 +38,70 @@ class Event extends Model
     {
         return $this->belongsTo(User::class);
     }
-
-    public function hasSales() : bool
+    public function orders()
     {
-        return $this->tikets()->whereHas('orders')->exists();
+        return $this->hasMany(Order::class);
+    }
+
+    public function getStatusAttribute()
+    {
+        $now = now();
+
+        if ($this->tanggal_waktu > $now) {
+            return 'Upcoming';
+        }
+
+        if ($this->tanggal_waktu <= $now && $this->tanggal_waktu->addHours(3) > $now) {
+            return 'Ongoing';
+        }
+
+        return 'Completed';
+    }
+
+    public function hasSales()
+    {
+        return $this->orders()->exists();
     }
 
     public function scopeUpcoming($query)
     {
-        return $query-> where ('tanggal_waktu', '>' , now() );
+        return $query->where('tanggal_waktu', '>', now());
     }
 
     public function scopeOngoing($query)
     {
         return $query->where('tanggal_waktu', '<=', now())
-                        ->where('tanggal_waktu', '>=', now()->subHours(3));
+                    ->where('tanggal_waktu', '>=', now()->subHours(3));
     }
 
     public function scopeCompleted($query)
     {
         return $query->where('tanggal_waktu', '<', now()->subHours(3));
+    }
+
+    public function getImageUrlAttribute()
+    {
+        // jika tidak ada gambar
+        if (empty($this->gambar)) {
+            return asset('assets/images/konser.jpg');
+        }
+
+        // jika berupa URL (Cloudinary, dll)
+        if (filter_var($this->gambar, FILTER_VALIDATE_URL)) {
+            return $this->gambar;
+        }
+
+        // jika file upload ada
+        if (\Storage::disk('public')->exists($this->gambar)) {
+            return asset('storage/' . $this->gambar);
+        }
+
+        // fallback
+        return asset('assets/images/konser.jpg');
+    }
+
+    public function lokasi()
+    {
+        return $this->belongsTo(Lokasi::class);
     }
 }
